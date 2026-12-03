@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MessageCircle, Send, Instagram, ArrowRight } from 'lucide-react';
-import { WHATSAPP_URL, TELEGRAM_URL, INSTAGRAM_URL, DEVELOPER_URL } from '@/lib/social';
+import { WHATSAPP_URL, TELEGRAM_URL, INSTAGRAM_URL } from '@/lib/social';
 import Container from '@/components/shared/Container';
+import BludoraCredit from '@/components/shared/BludoraCredit';
 
 const shopLinks = [
   { href: '/shop', label: 'All Perfumes' },
@@ -26,7 +27,15 @@ const helpLinks = [
   { href: '/terms-of-service', label: 'Terms of Service' },
 ];
 
-function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+function FooterColumn({
+  title,
+  links,
+  children,
+}: {
+  title: string;
+  links: { href: string; label: string }[];
+  children?: React.ReactNode;
+}) {
   return (
     <div className="space-y-3 md:space-y-4">
       <h4 className="text-[10px] md:text-xs font-semibold uppercase tracking-widest text-gray-500">{title}</h4>
@@ -39,6 +48,7 @@ function FooterColumn({ title, links }: { title: string; links: { href: string; 
           </li>
         ))}
       </ul>
+      {children}
     </div>
   );
 }
@@ -97,7 +107,9 @@ export default function Footer() {
 
         <FooterColumn title="Shop" links={shopLinks} />
         <FooterColumn title="Discover" links={discoverLinks} />
-        <FooterColumn title="Help" links={helpLinks} />
+        <FooterColumn title="Help" links={helpLinks}>
+          <BludoraCredit className="hidden md:inline-flex mt-4" />
+        </FooterColumn>
 
         {/* Contact column — label + value inline per row to keep it compact vertically.
            No col-span override: sits beside Help in the 2-col mobile grid instead of
@@ -123,6 +135,11 @@ export default function Footer() {
             </li>
           </ul>
         </div>
+
+        {/* Mobile: the Help column is too narrow for the credit card, so it gets its own row. */}
+        <div className="col-span-2 md:hidden">
+          <BludoraCredit />
+        </div>
       </Container>
 
       <Container className="relative mt-8 md:mt-12 border-t border-gray-800 pt-6 md:pt-8 flex flex-col md:flex-row items-center justify-between gap-3 md:gap-4 text-center md:text-left text-[10px] md:text-xs text-gray-500">
@@ -131,14 +148,6 @@ export default function Footer() {
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <Link href="/terms-of-service" className="hover:text-gray-300 transition-colors">Terms</Link>
           <Link href="/privacy-policy" className="hover:text-gray-300 transition-colors">Privacy</Link>
-          <a
-            href={DEVELOPER_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-gray-300 transition-colors"
-          >
-            Built by Ahmed Mekled
-          </a>
         </div>
 
         <Link href="/shop" className="hidden md:inline-flex items-center gap-1.5 text-white hover:text-gray-300 transition-colors">
