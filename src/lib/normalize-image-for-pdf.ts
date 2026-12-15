@@ -1,5 +1,28 @@
 'use client';
 
+import { isSupabaseStorageUrl, toProxiedObjectUrl } from '@/lib/images';
+
+/**
+ * Fetches an image for PDF use. Supabase product photos are requested through
+ * the site's /images proxy at roughly the size actually needed (sharp-resized
+ * server-side and cached for a year) instead of downloading the multi-MB
+ * originals, which was the bulk of catalog generation time. Falls back to the
+ * original URL if the proxy request fails.
+ */
+async function fetchImageBlob(url: string, neededPx?: number): Promise<Blob> {
+  if (neededPx && isSupabaseStorageUrl(url)) {
+    try {
+      const res = await fetch(toProxiedObjectUrl(url, { width: Math.min(2000, Math.ceil(neededPx)), quality: 85 }));
+      if (res.ok) return await res.blob();
+    } catch {
+      // fall through to the original
+    }
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.blob();
+}
+
 const PDF_SAFE_EXTENSIONS = ['.jpg', '.jpeg', '.png'];
 const cache = new Map<string, Promise<string>>();
 let placeholderPromise: Promise<string> | null = null;
@@ -16,13 +39,11 @@ function canvasToJpeg(draw: (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasEl
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable');
   draw(ctx, canvas);
-  return canvas.toDataURL('image/jpeg', 0.9);
+  return canvas.toDataURL('image/jpeg', 0.85);
 }
 
 async function convertToJpegDataUrl(url: string, maxDimension?: number): Promise<string> {
-  const response = await fetch(url);
-  const blob = await response.blob();
-  const bitmap = await createImageBitmap(blob);
+  const bitmap = await createImageBitmap(await fetchImageBlob(url, maxDimension));
   try {
     const scale = maxDimension ? Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height)) : 1;
     const width = Math.round(bitmap.width * scale);
@@ -126,9 +147,8 @@ export function fitImageForPdf(
   let pending = fitCache.get(cacheKey);
   if (!pending) {
     pending = (async () => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const bitmap = await createImageBitmap(await response.blob());
+      // Width needed so a portrait bottle still fills the box's height.
+      const bitmap = await createImageBitmap(await fetchImageBlob(url, Math.max(width, height) * 1.25));
       try {
         const innerW = width * (1 - padding * 2);
         const innerH = height * (1 - padding * 2);

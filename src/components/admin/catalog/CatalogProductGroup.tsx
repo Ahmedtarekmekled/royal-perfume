@@ -61,10 +61,14 @@ export default function CatalogProductGroup({
     );
   };
 
-  // The heading and the first row of cards are one unbreakable block, so a
-  // section title can never be stranded alone at the bottom of a page.
-  const firstRow = group.products.slice(0, productsPerRow);
-  const rest = group.products.slice(productsPerRow);
+  // Explicit, unbreakable rows: a page break can only fall between rows, so a
+  // single product can never be split off onto the next page. The heading
+  // and the first row are one block, so a title is never stranded alone.
+  const rows: CatalogModelGroup['products'][] = [];
+  for (let i = 0; i < group.products.length; i += productsPerRow) {
+    rows.push(group.products.slice(i, i + productsPerRow));
+  }
+  const [firstRow = [], ...rest] = rows;
 
   return (
     <View break={pageBreak && index > 0}>
@@ -80,9 +84,13 @@ export default function CatalogProductGroup({
             {group.products.length} {group.products.length === 1 ? 'item' : 'items'}
           </Text>
         </View>
-        <View style={styles.grid}>{firstRow.map(renderCard)}</View>
+        <View style={styles.row}>{firstRow.map(renderCard)}</View>
       </View>
-      {rest.length > 0 && <View style={styles.grid}>{rest.map(renderCard)}</View>}
+      {rest.map((row) => (
+        <View key={row[0].id} style={styles.row} wrap={false}>
+          {row.map(renderCard)}
+        </View>
+      ))}
     </View>
   );
 }

@@ -3,9 +3,6 @@ import { catalogStyles as styles } from './catalogStyles';
 import { CatalogCoverConfig, CatalogGroupBy, CatalogWatermarkLine } from './types';
 import CatalogPageWatermark from './CatalogWatermark';
 
-/** The cover photo is letterboxed to this box (see COVER_IMAGE_SIZE), so it is never cropped. */
-export const COVER_IMAGE_BOX = { width: 360, height: 200 };
-
 interface CatalogCoverPageProps {
   cover: CatalogCoverConfig;
   groupBy: CatalogGroupBy;
@@ -19,31 +16,49 @@ export default function CatalogCoverPage({ cover, groupBy, totalProductCount, gr
   const contactLine = [cover.phone, cover.email, cover.website].filter(Boolean).join('   ·   ');
   const eyebrow = cover.seasonName || `Collection ${new Date().getFullYear()}`;
   const groupLabel = groupBy === 'brand' ? (groupCount === 1 ? 'Brand' : 'Brands') : groupCount === 1 ? 'Category' : 'Categories';
+  const hasPhoto = !!cover.coverImageUrl;
 
   return (
-    <Page size="A4" style={styles.coverPage}>
+    // wrap={false}: the cover is always exactly one page. If a long
+    // description ever overflowed, react-pdf used to spill it onto a second,
+    // nearly empty page right after the cover.
+    <Page size="A4" style={styles.coverPage} wrap={false}>
       <CatalogPageWatermark lines={watermarkLines} defaultText={cover.companyName || 'ROYAL PERFUMES'} />
-      <View style={styles.coverFrame} fixed />
-      <View style={styles.coverFrameInner} fixed />
+      <View style={styles.coverFrame} />
+      <View style={styles.coverFrameInner} />
 
-      <View style={styles.coverBody}>
-        {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image is not an HTML img, no alt prop exists */}
-        {cover.logoUrl ? <Image src={cover.logoUrl} style={styles.coverLogo} /> : null}
+      {/* Full-bleed photo across the top, as on the original cover. Drawn
+          after the frame so the frame lines run under it. */}
+      {hasPhoto ? (
+        // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image is not an HTML img, no alt prop exists
+        <Image src={cover.coverImageUrl} style={styles.coverImage} />
+      ) : null}
 
-        <Text style={styles.coverEyebrow}>{eyebrow}</Text>
-        <Text style={styles.coverTitle}>{cover.title || 'Product Catalog'}</Text>
-        <View style={styles.coverRule} />
-        {cover.subtitle ? <Text style={styles.coverSubtitle}>{cover.subtitle}</Text> : null}
-        {cover.description ? <Text style={styles.coverDescription}>{cover.description}</Text> : null}
-
-        {cover.coverImageUrl ? (
-          <View style={styles.coverImageWrap}>
-            {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image is not an HTML img, no alt prop exists */}
-            <Image src={cover.coverImageUrl} style={COVER_IMAGE_BOX} />
-          </View>
+      {/* With the photo taking the top third, the text block is tightened so
+          everything (incl. subtitle + a 2-line description) clears the band. */}
+      <View style={[styles.coverBody, hasPhoto ? { paddingTop: 22 } : {}]}>
+        {cover.logoUrl ? (
+          // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image is not an HTML img, no alt prop exists
+          <Image src={cover.logoUrl} style={[styles.coverLogo, hasPhoto ? { width: 70, height: 70 } : {}]} />
         ) : null}
 
-        <View style={styles.coverStats}>
+        <Text style={[styles.coverEyebrow, hasPhoto ? { marginTop: 12 } : {}]}>{eyebrow}</Text>
+        <Text style={[styles.coverTitle, hasPhoto ? { marginTop: 6, fontSize: 32 } : {}]}>{cover.title || 'Product Catalog'}</Text>
+        <View style={[styles.coverRule, hasPhoto ? { marginTop: 11, marginBottom: 10 } : {}]} />
+        {cover.subtitle ? <Text style={styles.coverSubtitle}>{cover.subtitle}</Text> : null}
+        {cover.description ? (
+          <Text
+            style={[
+              styles.coverDescription,
+              hasPhoto ? { marginTop: 8, fontSize: 10 } : {},
+              { maxLines: hasPhoto ? 2 : 6, textOverflow: 'ellipsis' },
+            ]}
+          >
+            {cover.description}
+          </Text>
+        ) : null}
+
+        <View style={[styles.coverStats, hasPhoto ? { marginTop: 16, marginBottom: 14 } : {}]}>
           <View style={styles.coverStat}>
             <Text style={styles.coverStatValue}>{totalProductCount.toLocaleString('en-US')}</Text>
             <Text style={styles.coverStatLabel}>{totalProductCount === 1 ? 'Fragrance' : 'Fragrances'}</Text>

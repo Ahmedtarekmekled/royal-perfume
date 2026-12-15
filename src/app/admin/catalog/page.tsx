@@ -34,7 +34,7 @@ import {
   saveCatalogConfig,
   clearSavedCatalogConfig,
 } from '@/components/admin/catalog/types';
-import { COVER_IMAGE_BOX } from '@/components/admin/catalog/CatalogCoverPage';
+import { cardMetrics } from '@/components/admin/catalog/catalogLayout';
 import { BANNER_IMAGE_BOX } from '@/components/admin/catalog/CatalogPromoBanner';
 
 interface GroupOption {
@@ -285,11 +285,10 @@ export default function CatalogGeneratorPage() {
         bannerEntries,
         normalizedImageWatermarkLogo,
       ] = await Promise.all([
-        prepareCatalogImages(allProducts, onProgress),
+        prepareCatalogImages(allProducts, cardMetrics(model.productsPerRow).aspect, onProgress),
         fitLogo(model.cover.logoUrl),
-        model.cover.coverImageUrl
-          ? fitImageForPdf(model.cover.coverImageUrl, COVER_IMAGE_BOX.width * 3, COVER_IMAGE_BOX.height * 3, '#FFFFFF')
-          : Promise.resolve(''),
+        // Full-bleed cover photo, cropped to fill by the PDF (objectFit: cover).
+        model.cover.coverImageUrl ? normalizeImageForPdf(model.cover.coverImageUrl, 1800) : Promise.resolve(''),
         fitLogo(model.headerFooter.logoUrl),
         Promise.all(
           config.banners.map(

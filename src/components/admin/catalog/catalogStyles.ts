@@ -1,33 +1,16 @@
 import { StyleSheet } from '@react-pdf/renderer';
-import { CATALOG_COLORS as C, CATALOG_IMAGE_ASPECT, CatalogProductsPerRow } from './types';
+import { CATALOG_COLORS as C } from './types';
+import { MARGIN_X, PAGE_PAD_BOTTOM, PAGE_PAD_TOP, SLOT_GAP, SLOT_PAD } from './catalogLayout';
 
-// A4 in points.
-export const PAGE_W = 595.28;
-export const MARGIN_X = 36;
-const CONTENT_W = PAGE_W - MARGIN_X * 2;
-const SLOT_PAD = 5;
-
-/** Card metrics per column count — the image box always matches the letterboxed photo's aspect ratio. */
-export function cardMetrics(perRow: CatalogProductsPerRow) {
-  const slotW = CONTENT_W / perRow;
-  const imageW = slotW - SLOT_PAD * 2;
-  return {
-    slotW,
-    imageW,
-    imageH: imageW / CATALOG_IMAGE_ASPECT,
-    nameSize: perRow === 2 ? 12 : perRow === 3 ? 10 : 8.6,
-    priceSize: perRow === 2 ? 12 : perRow === 3 ? 10 : 9,
-    descLines: perRow === 2 ? 4 : 3,
-  };
-}
+export { cardMetrics, PAGE_W, MARGIN_X } from './catalogLayout';
 
 const SERIF = 'Playfair';
 const SANS = 'Inter';
 
 export const catalogStyles = StyleSheet.create({
   page: {
-    paddingTop: 70,
-    paddingBottom: 58,
+    paddingTop: PAGE_PAD_TOP,
+    paddingBottom: PAGE_PAD_BOTTOM,
     paddingHorizontal: MARGIN_X,
     fontFamily: SANS,
     fontSize: 9,
@@ -109,9 +92,10 @@ export const catalogStyles = StyleSheet.create({
     color: C.body,
     textAlign: 'center',
   },
-  coverImageWrap: {
-    marginTop: 22,
-    alignItems: 'center',
+  coverImage: {
+    width: '100%',
+    height: 236,
+    objectFit: 'cover',
   },
   coverStats: {
     flexDirection: 'row',
@@ -305,14 +289,15 @@ export const catalogStyles = StyleSheet.create({
   },
 
   // ── Product grid ──────────────────────────────────────────────────
-  grid: {
+  // One explicit row per line of cards (no flexWrap): react-pdf paginates a
+  // wrapping grid card-by-card, which could strand one product on a page.
+  row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     marginHorizontal: -SLOT_PAD,
   },
   slot: {
     paddingHorizontal: SLOT_PAD,
-    marginBottom: 16,
+    marginBottom: SLOT_GAP,
   },
   imageBox: {
     borderWidth: 0.5,

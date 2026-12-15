@@ -4,6 +4,8 @@
 import { Product } from '@/types';
 import { CatalogModel, CatalogBanner, CATALOG_COLORS as C } from './types';
 import { isDarkColor } from './CatalogPromoBanner';
+import { cardMetrics } from './catalogLayout';
+import { toProxiedObjectUrl } from '@/lib/images';
 
 interface CatalogHTMLPreviewProps {
   model: CatalogModel;
@@ -46,9 +48,12 @@ function ProductCard({ product, label, model }: { product: Product; label?: stri
 
   return (
     <div className="flex flex-col break-inside-avoid">
-      <div className="relative aspect-[4/5] w-full border bg-white" style={{ borderColor: C.rule }}>
+      <div
+        className="relative w-full border bg-white"
+        style={{ borderColor: C.rule, aspectRatio: String(cardMetrics(model.productsPerRow).aspect) }}
+      >
         <img
-          src={product.images?.[0] || '/placeholder.svg'}
+          src={product.images?.[0] ? toProxiedObjectUrl(product.images[0], { width: 400, quality: 75 }) : '/placeholder.svg'}
           alt={product.name_en}
           loading="lazy"
           className="absolute inset-0 h-full w-full object-contain p-[6%]"
@@ -122,8 +127,22 @@ export default function CatalogHTMLPreview({ model, categoryNameById, brandNameB
       <section className="relative mx-auto flex aspect-[1/1.414] max-w-3xl flex-col bg-white shadow-[0_2px_30px_rgba(0,0,0,0.08)] print:max-w-none print:shadow-none print:break-after-page">
         <div className="pointer-events-none absolute inset-3 border border-black sm:inset-4" />
         <div className="pointer-events-none absolute inset-4 border sm:inset-5" style={{ borderColor: C.gold, borderWidth: '0.5px' }} />
-        <div className="relative flex flex-1 flex-col items-center overflow-hidden px-8 pt-10 text-center sm:px-16 sm:pt-16">
-          {cover.logoUrl && <img src={cover.logoUrl} alt="Logo" className="h-16 w-16 object-contain sm:h-28 sm:w-28" />}
+        {/* Full-bleed photo across the top, matching the PDF cover. */}
+        {cover.coverImageUrl && (
+          <img src={cover.coverImageUrl} alt="" className="relative h-[31%] w-full shrink-0 object-cover" />
+        )}
+        <div
+          className={`relative flex flex-1 flex-col items-center overflow-hidden px-8 text-center sm:px-16 ${
+            cover.coverImageUrl ? 'pt-4 sm:pt-6' : 'pt-10 sm:pt-16'
+          }`}
+        >
+          {cover.logoUrl && (
+            <img
+              src={cover.logoUrl}
+              alt="Logo"
+              className={cover.coverImageUrl ? 'h-12 w-12 object-contain sm:h-20 sm:w-20' : 'h-16 w-16 object-contain sm:h-28 sm:w-28'}
+            />
+          )}
           <p className={`mt-4 sm:mt-6 ${eyebrow}`} style={{ color: C.gold }}>
             {cover.seasonName || `Collection ${new Date().getFullYear()}`}
           </p>
@@ -134,9 +153,6 @@ export default function CatalogHTMLPreview({ model, categoryNameById, brandNameB
             <p className="mt-3 max-w-md font-heading text-xs leading-relaxed sm:text-base" style={{ color: C.body }}>
               {cover.description}
             </p>
-          )}
-          {cover.coverImageUrl && (
-            <img src={cover.coverImageUrl} alt="" className="mt-4 max-h-28 w-full max-w-md object-contain sm:mt-6 sm:max-h-52" />
           )}
           <div className="mt-4 flex items-center divide-x sm:mt-7" style={{ borderColor: C.rule }}>
             <div className="px-5 sm:px-7">

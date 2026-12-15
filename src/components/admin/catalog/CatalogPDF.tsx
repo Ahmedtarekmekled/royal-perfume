@@ -43,21 +43,12 @@ export default function CatalogPDF({
         groupCount={model.groups.length}
         watermarkLines={model.watermarkLines}
       />
-      {model.groups.length > 1 && (
-        <CatalogTOC
-          groups={model.groups}
-          watermarkLines={model.watermarkLines}
-          defaultWatermarkText={defaultWatermarkText}
-          headerFooter={model.headerFooter}
-          companyName={companyName}
-          title={title}
-        />
-      )}
-
       <Page size="A4" style={styles.page}>
         <CatalogPageWatermark lines={model.watermarkLines} defaultText={defaultWatermarkText} />
         <CatalogHeader headerFooter={model.headerFooter} companyName={companyName} title={title} />
         <CatalogFooter headerFooter={model.headerFooter} />
+
+        {model.groups.length > 1 && <CatalogTOC groups={model.groups} />}
 
         {leadingBanners.map((banner) => (
           <CatalogPromoBanner key={banner.id} banner={banner} imageSrc={bannerImagesById.get(banner.id)} />
