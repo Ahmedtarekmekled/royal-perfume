@@ -8,9 +8,12 @@ let registered = false;
  * Helvetica they also cover Turkish letters, so names no longer garble.
  */
 export function registerCatalogFonts() {
-  if (registered || typeof window === 'undefined') return;
+  // `globalThis.location` rather than `window`: this also runs inside the
+  // catalog Web Worker, which has no window but shares the page's origin.
+  const origin = typeof globalThis.location !== 'undefined' ? globalThis.location.origin : '';
+  if (registered || !origin) return;
   registered = true;
-  const base = `${window.location.origin}/fonts/pdf`;
+  const base = `${origin}/fonts/pdf`;
   Font.register({
     family: 'Inter',
     fonts: [

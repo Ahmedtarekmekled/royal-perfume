@@ -50,7 +50,7 @@ function ProductCard({ product, label, model }: { product: Product; label?: stri
     <div className="flex flex-col break-inside-avoid">
       <div
         className="relative w-full border bg-white"
-        style={{ borderColor: C.rule, aspectRatio: String(cardMetrics(model.productsPerRow).aspect) }}
+        style={{ borderColor: C.rule, aspectRatio: String(cardMetrics(model.productsPerRow, model.visibleFields).aspect) }}
       >
         <img
           src={product.images?.[0] ? toProxiedObjectUrl(product.images[0], { width: 400, quality: 75 }) : '/placeholder.svg'}

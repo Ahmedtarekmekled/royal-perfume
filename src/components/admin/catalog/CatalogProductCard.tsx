@@ -1,11 +1,12 @@
 import { View, Text, Image } from '@react-pdf/renderer';
 import { catalogStyles as styles, cardMetrics } from './catalogStyles';
+import { SLOT_GAP } from './catalogLayout';
 import { Product } from '@/types';
 import { CatalogImageWatermarkConfig, CatalogProductsPerRow, CatalogVisibleFields } from './types';
 
 interface CatalogProductCardProps {
   product: Product;
-  /** Pre-letterboxed to the card's exact aspect ratio (see prepareCatalogImages). */
+  /** Pre-letterboxed to the card's exact aspect ratio (see renderCatalogPdf). */
   imageSrc: string;
   groupLabel?: string;
   perRow: CatalogProductsPerRow;
@@ -75,7 +76,7 @@ export default function CatalogProductCard({
   imageWatermarkLogoSrc,
   defaultWatermarkText,
 }: CatalogProductCardProps) {
-  const m = cardMetrics(perRow);
+  const m = cardMetrics(perRow, visibleFields);
   // discount is stored as a flat amount, not a percentage — see ProductCard.tsx
   const hasDiscount = visibleFields.discount && product.discount > 0 && product.price > 0;
   const finalPrice = hasDiscount ? product.price - product.discount : product.price;
@@ -85,7 +86,7 @@ export default function CatalogProductCard({
   const description = clean(product.description_en);
 
   return (
-    <View style={[styles.slot, { width: m.slotW }]} wrap={false}>
+    <View style={[styles.slot, { width: m.slotW, height: m.rowH - SLOT_GAP }]} wrap={false}>
       <View style={[styles.imageBox, { width: m.imageW, height: m.imageH }]}>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image is not an HTML img, no alt prop exists */}
         {imageSrc ? <Image src={imageSrc} style={styles.image} /> : null}

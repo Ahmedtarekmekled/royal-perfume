@@ -1,11 +1,11 @@
-import { Fragment } from 'react';
 import { Document, Page } from '@react-pdf/renderer';
 import { catalogStyles as styles } from './catalogStyles';
 import { CatalogModel } from './types';
 import CatalogCoverPage from './CatalogCoverPage';
 import CatalogTOC from './CatalogTOC';
 import { CatalogHeader, CatalogFooter } from './CatalogHeaderFooter';
-import CatalogProductGroup from './CatalogProductGroup';
+import { CatalogCardRow, CatalogGroupHeader } from './CatalogProductGroup';
+import { paginateCatalog } from './catalogLayout';
 import CatalogPromoBanner from './CatalogPromoBanner';
 import CatalogPageWatermark from './CatalogWatermark';
 import { registerCatalogFonts } from './catalogFonts';
@@ -29,7 +29,8 @@ export default function CatalogPDF({
   brandNameById,
   imageWatermarkLogoSrc,
 }: CatalogPDFProps) {
-  const leadingBanners = model.bannersByGroupId.get(null) || [];
+  // Packed ahead of time: each Page is laid out once, never re-split.
+  const pages = paginateCatalog(model, (id) => !!bannerImagesById.get(id));
   const companyName = model.cover.companyName || 'Royal Perfumes';
   const defaultWatermarkText = companyName.toUpperCase();
   const title = model.cover.title || 'Product Catalog';
@@ -43,27 +44,34 @@ export default function CatalogPDF({
         groupCount={model.groups.length}
         watermarkLines={model.watermarkLines}
       />
-      <Page size="A4" style={styles.page}>
-        <CatalogPageWatermark lines={model.watermarkLines} defaultText={defaultWatermarkText} />
-        <CatalogHeader headerFooter={model.headerFooter} companyName={companyName} title={title} />
-        <CatalogFooter headerFooter={model.headerFooter} />
-
-        {model.groups.length > 1 && <CatalogTOC groups={model.groups} />}
-
-        {leadingBanners.map((banner) => (
-          <CatalogPromoBanner key={banner.id} banner={banner} imageSrc={bannerImagesById.get(banner.id)} />
-        ))}
-
-        {model.groups.map((group, index) => {
-          const trailingBanners = model.bannersByGroupId.get(group.id) || [];
-          return (
-            <Fragment key={group.id}>
-              <CatalogProductGroup
-                group={group}
-                index={index}
+      {model.groups.length > 1 && (
+        <Page size="A4" style={styles.page}>
+          <CatalogPageWatermark lines={model.watermarkLines} defaultText={defaultWatermarkText} />
+          <CatalogHeader headerFooter={model.headerFooter} companyName={companyName} title={title} />
+          <CatalogFooter headerFooter={model.headerFooter} />
+          <CatalogTOC groups={model.groups} />
+        </Page>
+      )}
+      {pages.map((items, pageIndex) => (
+        <Page key={pageIndex} size="A4" style={styles.page} wrap={false}>
+          <CatalogPageWatermark lines={model.watermarkLines} defaultText={defaultWatermarkText} />
+          <CatalogHeader headerFooter={model.headerFooter} companyName={companyName} title={title} />
+          <CatalogFooter headerFooter={model.headerFooter} />
+          {items.map((item) =>
+            item.kind === 'banner' ? (
+              <CatalogPromoBanner
+                key={`banner-${item.banner.id}`}
+                banner={item.banner}
+                imageSrc={bannerImagesById.get(item.banner.id)}
+              />
+            ) : item.kind === 'header' ? (
+              <CatalogGroupHeader key={`group-${item.group.id}`} group={item.group} index={item.index} groupBy={model.groupBy} />
+            ) : (
+              <CatalogCardRow
+                key={`row-${item.key}`}
+                products={item.products}
                 groupBy={model.groupBy}
                 productsPerRow={model.productsPerRow}
-                pageBreak={model.sectionPageBreak}
                 visibleFields={model.visibleFields}
                 imagesByProductId={imagesByProductId}
                 categoryNameById={categoryNameById}
@@ -72,13 +80,10 @@ export default function CatalogPDF({
                 imageWatermarkLogoSrc={imageWatermarkLogoSrc}
                 defaultWatermarkText={defaultWatermarkText}
               />
-              {trailingBanners.map((banner) => (
-                <CatalogPromoBanner key={banner.id} banner={banner} imageSrc={bannerImagesById.get(banner.id)} />
-              ))}
-            </Fragment>
-          );
-        })}
-      </Page>
+            )
+          )}
+        </Page>
+      ))}
     </Document>
   );
 }

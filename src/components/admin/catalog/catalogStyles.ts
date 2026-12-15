@@ -1,6 +1,16 @@
 import { StyleSheet } from '@react-pdf/renderer';
 import { CATALOG_COLORS as C } from './types';
-import { MARGIN_X, PAGE_PAD_BOTTOM, PAGE_PAD_TOP, SLOT_GAP, SLOT_PAD } from './catalogLayout';
+import {
+  BANNER_MARGIN_BOTTOM,
+  BANNER_MARGIN_TOP,
+  GROUP_HEADER_GAP,
+  GROUP_HEADER_H,
+  MARGIN_X,
+  PAGE_PAD_BOTTOM,
+  PAGE_PAD_TOP,
+  SLOT_GAP,
+  SLOT_PAD,
+} from './catalogLayout';
 
 export { cardMetrics, PAGE_W, MARGIN_X } from './catalogLayout';
 
@@ -169,13 +179,19 @@ export const catalogStyles = StyleSheet.create({
     width: 46,
     height: 1,
     backgroundColor: C.ink,
-    marginTop: 14,
-    marginBottom: 18,
+    marginTop: 12,
+    marginBottom: 12,
+  },
+  tocGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
   },
   tocRow: {
+    width: '47%',
+    height: 18.5,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 7,
     borderBottomWidth: 0.5,
     borderBottomColor: C.rule,
     textDecoration: 'none',
@@ -190,7 +206,7 @@ export const catalogStyles = StyleSheet.create({
     flexGrow: 1,
     flexShrink: 1,
     fontFamily: SERIF,
-    fontSize: 11.5,
+    fontSize: 10.5,
   },
   tocCount: {
     fontSize: 7,
@@ -257,27 +273,28 @@ export const catalogStyles = StyleSheet.create({
   },
 
   // ── Section heading ───────────────────────────────────────────────
+  // Fixed height (see GROUP_HEADER_H) so pages can be packed exactly.
   groupHeader: {
-    marginTop: 6,
-    marginBottom: 14,
+    height: GROUP_HEADER_H - GROUP_HEADER_GAP,
+    marginBottom: GROUP_HEADER_GAP,
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    paddingBottom: 7,
+    paddingBottom: 5,
     borderBottomWidth: 1.2,
     borderBottomColor: C.ink,
   },
   groupEyebrow: {
-    fontSize: 6.5,
+    fontSize: 6,
     letterSpacing: 2.5,
     textTransform: 'uppercase',
     color: C.gold,
-    marginBottom: 3,
+    marginBottom: 2,
   },
   groupHeading: {
     fontFamily: SERIF,
     fontWeight: 700,
-    fontSize: 20,
+    fontSize: 15,
     lineHeight: 1.15,
   },
   groupCount: {
@@ -295,9 +312,11 @@ export const catalogStyles = StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: -SLOT_PAD,
   },
+  // Height is set per layout (cardMetrics().rowH) so every row is identical.
   slot: {
     paddingHorizontal: SLOT_PAD,
     marginBottom: SLOT_GAP,
+    overflow: 'hidden',
   },
   imageBox: {
     borderWidth: 0.5,
@@ -359,7 +378,7 @@ export const catalogStyles = StyleSheet.create({
     color: C.body,
   },
   cardPriceRow: {
-    marginTop: 6,
+    marginTop: 4,
     paddingTop: 5,
     borderTopWidth: 0.5,
     borderTopColor: C.rule,
@@ -387,21 +406,25 @@ export const catalogStyles = StyleSheet.create({
   },
 
   // ── Promo banner ──────────────────────────────────────────────────
+  // Height is set exactly by bannerBoxHeight() so pages can be packed exactly.
   banner: {
-    marginTop: 8,
-    marginBottom: 22,
-    paddingVertical: 26,
+    marginTop: BANNER_MARGIN_TOP,
+    marginBottom: BANNER_MARGIN_BOTTOM,
+    paddingVertical: 22,
+    justifyContent: 'center',
+    overflow: 'hidden',
     paddingHorizontal: 30,
     alignItems: 'center',
   },
   bannerImageWrap: {
-    marginBottom: 14,
+    marginBottom: 12,
     alignItems: 'center',
   },
   bannerTitle: {
     fontFamily: SERIF,
     fontWeight: 700,
     fontSize: 20,
+    lineHeight: 1.2,
     textAlign: 'center',
   },
   bannerSubtitle: {

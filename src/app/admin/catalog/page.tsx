@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { fetchAllRows } from '@/lib/fetch-all-rows';
-import { fitImageForPdf, normalizeImageForPdf } from '@/lib/normalize-image-for-pdf';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,7 +20,7 @@ import CatalogProductPicker from '@/components/admin/catalog/CatalogProductPicke
 import CatalogSkeleton from '@/components/admin/catalog/CatalogSkeleton';
 import CatalogHTMLPreview from '@/components/admin/catalog/CatalogHTMLPreview';
 import { buildCatalogModel } from '@/components/admin/catalog/buildCatalogModel';
-import { prepareCatalogImages } from '@/components/admin/catalog/prepareCatalogImages';
+import { generateCatalogPdf } from '@/components/admin/catalog/generateCatalogPdf';
 import {
   CatalogConfig,
   CatalogModel,
@@ -34,8 +33,6 @@ import {
   saveCatalogConfig,
   clearSavedCatalogConfig,
 } from '@/components/admin/catalog/types';
-import { cardMetrics } from '@/components/admin/catalog/catalogLayout';
-import { BANNER_IMAGE_BOX } from '@/components/admin/catalog/CatalogPromoBanner';
 
 interface GroupOption {
   id: string;
@@ -267,71 +264,15 @@ export default function CatalogGeneratorPage() {
     const toastId = toast.loading('Generating PDF... large catalogs can take a little while.');
 
     try {
-      const allProducts = model.groups.flatMap((g) => g.products);
-      const wantsLogoWatermark = model.imageWatermark.mode === 'logo' && !!model.imageWatermark.logoUrl;
-      // Logos, cover and banner photos are letterboxed onto their exact box
-      // (3x for print sharpness) so nothing is ever cropped or stretched.
-      const fitLogo = (url: string) => (url ? fitImageForPdf(url, 480, 480, '#FFFFFF', 0.02) : Promise.resolve(''));
-      const onProgress = (done: number, total: number) => {
-        if (done % 25 === 0 || done === total) {
-          toast.loading(`Preparing product photos… ${done} / ${total}`, { id: toastId });
-        }
-      };
-      const [
-        imagesByProductId,
-        normalizedCoverLogo,
-        normalizedCoverImage,
-        normalizedHeaderLogo,
-        bannerEntries,
-        normalizedImageWatermarkLogo,
-      ] = await Promise.all([
-        prepareCatalogImages(allProducts, cardMetrics(model.productsPerRow).aspect, onProgress),
-        fitLogo(model.cover.logoUrl),
-        // Full-bleed cover photo, cropped to fill by the PDF (objectFit: cover).
-        model.cover.coverImageUrl ? normalizeImageForPdf(model.cover.coverImageUrl, 1800) : Promise.resolve(''),
-        fitLogo(model.headerFooter.logoUrl),
-        Promise.all(
-          config.banners.map(
-            async (b) =>
-              [
-                b.id,
-                b.imageUrl
-                  ? await fitImageForPdf(
-                      b.imageUrl,
-                      BANNER_IMAGE_BOX.width * 3,
-                      BANNER_IMAGE_BOX.height * 3,
-                      /^#[0-9a-f]{6}$/i.test(b.backgroundColor) ? b.backgroundColor : '#F8F6F2'
-                    )
-                  : '',
-              ] as const
-          )
-        ),
-        wantsLogoWatermark ? normalizeImageForPdf(model.imageWatermark.logoUrl) : Promise.resolve(''),
-      ]);
-
-      const bannerImagesById = new Map(bannerEntries.filter(([, src]) => src));
-
-      const finalModel: CatalogModel = {
-        ...model,
-        cover: { ...model.cover, logoUrl: normalizedCoverLogo, coverImageUrl: normalizedCoverImage },
-        headerFooter: { ...model.headerFooter, logoUrl: normalizedHeaderLogo },
-      };
-
-      const [{ pdf }, { default: CatalogPDF }] = await Promise.all([
-        import('@react-pdf/renderer'),
-        import('@/components/admin/catalog/CatalogPDF'),
-      ]);
-
-      const blob = await pdf(
-        <CatalogPDF
-          model={finalModel}
-          imagesByProductId={imagesByProductId}
-          bannerImagesById={bannerImagesById}
-          categoryNameById={categoryNameById}
-          brandNameById={brandNameById}
-          imageWatermarkLogoSrc={normalizedImageWatermarkLogo}
-        />
-      ).toBlob();
+      // Runs in a Web Worker: the page stays responsive the whole time.
+      const blob = await generateCatalogPdf({ model, categoryNameById, brandNameById }, (p) => {
+        toast.loading(
+          p.stage === 'images'
+            ? `Preparing product photos… ${p.done} / ${p.total}`
+            : 'Laying out pages… almost done.',
+          { id: toastId }
+        );
+      });
 
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
