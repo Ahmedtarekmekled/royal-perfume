@@ -125,8 +125,12 @@ export default function CatalogHTMLPreview({ model, categoryNameById, brandNameB
     <div id="printable-catalog" className="mx-auto max-w-5xl space-y-8 font-body print:m-0 print:space-y-0 print:p-0" style={{ color: C.ink }}>
       {/* Cover */}
       <section className="relative mx-auto flex aspect-[1/1.414] max-w-3xl flex-col bg-white shadow-[0_2px_30px_rgba(0,0,0,0.08)] print:max-w-none print:shadow-none print:break-after-page">
-        <div className="pointer-events-none absolute inset-3 border border-black sm:inset-4" />
-        <div className="pointer-events-none absolute inset-4 border sm:inset-5" style={{ borderColor: C.gold, borderWidth: '0.5px' }} />
+        {!cover.coverImageUrl && (
+          <>
+            <div className="pointer-events-none absolute inset-3 border border-black sm:inset-4" />
+            <div className="pointer-events-none absolute inset-4 border sm:inset-5" style={{ borderColor: C.gold, borderWidth: '0.5px' }} />
+          </>
+        )}
         {/* Full-bleed photo across the top, matching the PDF cover. */}
         {cover.coverImageUrl && (
           <img src={cover.coverImageUrl} alt="" className="relative h-[31%] w-full shrink-0 object-cover" />

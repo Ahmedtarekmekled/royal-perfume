@@ -24,11 +24,16 @@ export default function CatalogCoverPage({ cover, groupBy, totalProductCount, gr
     // nearly empty page right after the cover.
     <Page size="A4" style={styles.coverPage} wrap={false}>
       <CatalogPageWatermark lines={watermarkLines} defaultText={cover.companyName || 'ROYAL PERFUMES'} />
-      <View style={styles.coverFrame} />
-      <View style={styles.coverFrameInner} />
+      {/* The double frame only suits the text-only cover: under a full-bleed
+          photo just its two side lines showed, as stray vertical rules. */}
+      {!hasPhoto ? (
+        <>
+          <View style={styles.coverFrame} />
+          <View style={styles.coverFrameInner} />
+        </>
+      ) : null}
 
-      {/* Full-bleed photo across the top, as on the original cover. Drawn
-          after the frame so the frame lines run under it. */}
+      {/* Full-bleed photo across the top, as on the original cover. */}
       {hasPhoto ? (
         // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image is not an HTML img, no alt prop exists
         <Image src={cover.coverImageUrl} style={styles.coverImage} />
